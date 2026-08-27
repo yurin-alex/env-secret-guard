@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+# shellcheck source=../lib/scan.sh
+source "$ROOT/lib/scan.sh"
+
+envguard_load_allowlist "$ROOT/.envguard-allow"
+
+status=0
+while IFS= read -r path; do
+  if [[ -z "$path" ]]; then
+    continue
+  fi
+  if envguard_scan_file "$path" < <(git diff --cached -U0 -- "$path"); then
+    status=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+if [[ "$status" -ne 0 ]]; then
+  printf '\nCommit blocked: secret-like values detected above.\n' >&2
+  printf 'Add a rule to .envguard-allow when a match is intentional.\n' >&2
+  exit 1
+fi
+
+exit 0
