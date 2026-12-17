@@ -67,9 +67,18 @@ test_blocks_long_password() {
   report "long password blocked" "blocked" "$(commit_result "$dir")"
 }
 
+test_blocks_private_key_header() {
+  local dir="$WORK/pem"
+  new_repo "$dir"
+  printf 'private_key = -----BEGIN RSA PRIVATE KEY-----\n' > "$dir/deploy.env"
+  git -C "$dir" add deploy.env
+  report "pem header blocked" "blocked" "$(commit_result "$dir")"
+}
+
 test_blocks_aws_key
 test_allows_placeholder
 test_blocks_long_password
+test_blocks_private_key_header
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 if [[ "$failed" -ne 0 ]]; then
